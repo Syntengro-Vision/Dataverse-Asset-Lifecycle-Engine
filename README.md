@@ -1,25 +1,51 @@
-Automated Lifecycle & Compliance Engine
-🚀 Overview
-An enterprise-grade Asset Management system built on Microsoft Dataverse and Power Automate. This solution automates the Chain of Custody for hardware assets, ensuring audit readiness for CMMC Level 2 and NIST 800-171 standards.
+# Dataverse Asset Lifecycle &amp; Compliance Engine
 
-🛠️ Key Technical Features
-Automated Chain of Custody: Utilizing a N:1 relationship model, every asset assignment is logged into an immutable history table, capturing "Assignee," "Date Assigned," and "Date Returned."
+![Dataverse](https://img.shields.io/badge/Dataverse-088142?style=flat-square) ![Power Automate](https://img.shields.io/badge/Power%20Automate-0066FF?style=flat-square&logo=powerautomate&logoColor=white) ![Model-driven Apps](https://img.shields.io/badge/Model--driven%20Apps-742774?style=flat-square&logo=powerapps&logoColor=white) ![Microsoft Teams](https://img.shields.io/badge/Microsoft%20Teams-6264A7?style=flat-square&logo=microsoftteams&logoColor=white) ![CMMC Level 2](https://img.shields.io/badge/CMMC%20Level%202-2E3440?style=flat-square)
 
-State-Based Validation: Implemented Dataverse Business Rules to prevent "Ghost Assets" by locking assignment fields when hardware is marked as Retired or Disposed.
+An enterprise **hardware asset management** system on Microsoft Dataverse and Power Automate. It automates chain of custody for every device and keeps the asset inventory audit-ready for **CMMC Level 2** and **NIST SP 800-171**.
 
-Self-Healing Data Logic: Power Automate "Auto-Return" workflows identify and close previous assignment records upon new user deployment, ensuring 100% data integrity for timestamps.
+## Key features
 
-CUI Sanitization (The Janitor): Automated clearing of Controlled Unclassified Information (CUI) access flags and suppression of IT support tickets during maintenance windows.
+| Feature | How it works |
+|---|---|
+| **Automated chain of custody** | An N:1 relationship logs every assignment (assignee, date assigned, date returned) to an immutable history table |
+| **State-based validation** | Dataverse business rules lock assignment fields when hardware is *Retired* or *Disposed*, so no "ghost assets" |
+| **Self-healing data** | An *auto-return* flow closes the previous assignment whenever a device is redeployed |
+| **State-machine automation** | Adding a repair log flips the asset to *In Maintenance*. A checkout sets it to *On Loan* and records the borrower |
+| **CUI sanitization** | Clears CUI access flags and suppresses support tickets during maintenance windows |
+| **Least-privilege RBAC** | A custom *IT Technician* role has full CRUD on maintenance and checkout logs but no environment-wide configuration rights |
 
-📐 Logic Architecture
-The system utilizes a Master Lifecycle Engine triggered by Dataverse row modifications.
+## Architecture
 
-Technical Specs:
-Primary Table: cr42d_all_assets
+```mermaid
+flowchart LR
+    A[(All Assets)] -->|1:N| H[(Assignment History)]
+    A -->|1:N| M[(Maintenance Logs)]
+    A -->|1:N| C[(Checkouts)]
+    A -. row modified .-> E[Lifecycle Engine<br/>Power Automate]
+    E --> H
+    E --> T[Teams notification]
+```
 
-History Table: cr42d_artemis_asset_assignments
+| Table | Relationship | Key fields |
+|---|---|---|
+| All Assets | Primary | Tag ID, availability status |
+| Assignment History | Child (N) | Assignee, date assigned, date returned |
+| Maintenance Logs | Child (N) | Service ticket ID, work performed |
+| Checkouts | Child (N) | Loan ID, borrower |
 
-Lookup Filtering: OData query logic using _value and null checks for high-performance record retrieval.
+### Engineering note: readable lookups
 
-🛡️ Compliance Alignment (CMMC)
-This engine directly addresses AC.L2-3.1.2 (Limit system access to authorized users) by maintaining an exact record of hardware custody and ensuring that retired assets are logically severed from user assignments.
+Dataverse triggers return lookup columns as GUIDs only. The engine adds *Get a row by ID* steps for the asset and technician tables, so Teams notifications show readable names instead of IDs. OData filters use `_value` and null checks to keep lookups fast.
+
+## Compliance alignment
+
+**AC.L2-3.1.2** (limit system access to authorized users): the engine keeps an exact record of hardware custody and logically severs retired assets from user assignments.
+
+## History
+
+This engine supersedes my earlier *IT Asset Lifecycle Automation* project. Its state-machine, RBAC and notification features are folded in above.
+
+---
+
+<sub>Built by <b>Alejandro (Alex) Cortez</b> · Founder &amp; Chief Solutions Architect, <a href="https://syntengrovision.com">Syntengro Vision</a> · San Diego, CA</sub>
